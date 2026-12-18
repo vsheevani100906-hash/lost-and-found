@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Lost and Found</title>
+  <meta name="theme-color" content="#1e3a8a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Campus Lost and Found</h1>
+      <p><span id="live" class="live off">Connecting...</span> Everyone sees the same list. New reports appear instantly.</p>
+    </div>
+    <div class="headbtns">
+      <span id="adminInfo"></span>
+      <button id="adminBtn" class="light">Admin sign in</button>
+      <button id="installBtn" hidden>Install as desktop app</button>
+    </div>
+  </header>
+
+  <div id="setupMsg" class="warning" hidden></div>
+
+  <main>
+    <!-- LEFT: form to add a report (CREATE) -->
+    <section class="card">
+      <h2>Report an item</h2>
+      <form id="itemForm">
+        <div class="toggle">
+          <label><input type="radio" name="type" value="lost" checked> I lost something</label>
+          <label><input type="radio" name="type" value="found"> I found something</label>
+        </div>
+
+        <label>What is it?
+          <input id="title" maxlength="60" placeholder="e.g. Blue water bottle" required>
+        </label>
+
+        <label>Category
+          <select id="category"></select>
+        </label>
+
+        <label>Place
+          <select id="place"></select>
+        </label>
+
+        <label>Date
+          <input id="date" type="date" required>
+        </label>
+
+        <label>Where to collect or contact (optional)
+          <input id="contact" maxlength="80" placeholder="e.g. BCA 2nd year, Section A. No phone numbers.">
+        </label>
+
+        <label>Photo (optional)
+          <input id="photo" type="file" accept="image/*">
+        </label>
+        <img id="preview" alt="" hidden>
+
+        <button id="saveBtn" type="submit">Save report</button>
+        <p id="formMsg" class="msg"></p>
+      </form>
+
+      <div id="relatedBox" hidden>
+        <h3 id="relatedTitle">Already reported items that may match</h3>
+        <div id="relatedList"></div>
+      </div>
+
+      <div id="matchBox" hidden>
+        <h3>Possible matches (AI)</h3>
+        <div id="matchList"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT: live list with filters (READ, UPDATE, DELETE) -->
+    <section class="card">
+      <h2>All reports <span id="count" class="muted"></span></h2>
+      <div class="filters">
+        <select id="fType">
+          <option value="">Lost and found</option>
+          <option value="lost">Lost only</option>
+          <option value="found">Found only</option>
+        </select>
+        <select id="fCategory"><option value="">All categories</option></select>
+        <select id="fPlace"><option value="">All places</option></select>
+        <select id="fStatus">
+          <option value="open">Not returned yet</option>
+          <option value="claimed">Claimed</option>
+          <option value="returned">Returned</option>
+          <option value="">Everything</option>
+        </select>
+        <input id="fSearch" placeholder="Search...">
+      </div>
+      <div id="list"></div>
+    </section>
+  </main>
+
+  <footer>Made by: YOUR NAME. AI matches are only suggestions. Check the item before returning it. Do not post phone numbers or ID numbers.</footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

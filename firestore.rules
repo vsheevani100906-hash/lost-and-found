@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ADMIN: signed in with Google, and their email is a document ID in "admins"
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.token.email));
+    }
+
+    // Checks that a new report has only our fields, with sensible sizes
+    function isValidItem(d) {
+      return d.keys().hasOnly(['title','type','category','place','date','contact','photo','aiDescription','status','claimedBy','createdAt'])
+        && d.keys().hasAll(['title','type','category','place','date','contact','photo','aiDescription','status','claimedBy','createdAt'])
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 60
+        && d.type in ['lost', 'found']
+        && d.category is string && d.category.size() <= 40
+        && d.place is string && d.place.size() <= 40
+        && d.date is string && d.date.size() == 10
+        && d.contact is string && d.contact.size() <= 80
+        && d.photo is string && d.photo.size() <= 150000
+        && d.aiDescription is string && d.aiDescription.size() <= 300
+        && d.status == 'open'
+        && d.claimedBy == ''
+        && d.createdAt == request.time;
+    }
+
+    match /items/{itemId} {
+      // READ: anyone can see the list
+      allow read: if true;
+
+      // CREATE: only a correct, complete report
+      allow create: if isValidItem(request.resource.data);
+
+      // UPDATE: only these changes are allowed. Title, photo etc. can never be edited.
+      //  1. CLAIM (anyone):      open -> claimed, with a name (2 to 60 letters)
+      //  2. REJECT (admin only): claimed -> open, name cleared
+      //  3. HAND OVER (admin):   open or claimed -> returned, with who got it, which admin, and when
+      allow update: if
+        (resource.data.status == 'open' && request.resource.data.status == 'claimed'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'claimedBy'])
+          && request.resource.data.claimedBy is string
+          && request.resource.data.claimedBy.size() >= 2 && request.resource.data.claimedBy.size() <= 60)
+        || (isAdmin() && resource.data.status == 'claimed' && request.resource.data.status == 'open'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'claimedBy'])
+          && request.resource.data.claimedBy == '')
+        || (isAdmin() && resource.data.status in ['open', 'claimed'] && request.resource.data.status == 'returned'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'handedOverTo', 'handedOverBy', 'returnedAt'])
+          && request.resource.data.handedOverTo is string
+          && request.resource.data.handedOverTo.size() >= 2 && request.resource.data.handedOverTo.size() <= 60
+          && request.resource.data.handedOverBy == request.auth.token.email
+          && request.resource.data.returnedAt == request.time);
+
+      // DELETE: admins only
+      allow delete: if isAdmin();
+    }
+
+    // ADMINS list: add admins by hand in the Firebase console (document ID = their Gmail address).
+    // A signed-in person may only check their own entry. Nobody can change the list from the app.
+    match /admins/{email} {
+      allow get: if request.auth != null && request.auth.token.email == email;
+      allow list, write: if false;
+    }
+
+    // Everything else in the database is locked
+  }
+}
